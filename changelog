@@ -1,3 +1,10 @@
+turnkey-silverstripe-19.1 (1) turnkey; urgency=medium
+
+  * Explain SilverStripe's stronger password requirement and let interactive
+    administrator setup retry without restarting firstboot.
+
+ -- Liraz Siri <liraz@liraz.org>  Sat, 28 Nov 2026 16:30:00 +0000
+
 turnkey-silverstripe-19.0.3 (1) turnkey; urgency=medium
 
   * Highlights:

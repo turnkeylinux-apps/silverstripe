@@ -41,10 +41,22 @@ try {
     }
 
     $member->Email = $email;
-    $result = $member->changePassword($password);
-    if (!$result->isValid()) {
-        throw new RuntimeException('Silverstripe rejected the administrator password');
+    $validation = $member->changePassword($password);
+    $valid = $validation->isValid();
+    $strengthError = false;
+    if (!$valid) {
+        $messages = $validation->getMessages();
+        $strengthError = count($messages) === 1
+            && ($messages[0]['message'] ?? '') === 'The password strength is too low. Please use a stronger password.';
+        if (!$strengthError) {
+            throw new RuntimeException('Silverstripe rejected the administrator details');
+        }
     }
 } finally {
     $kernel->shutdown();
+}
+
+if (!$valid) {
+    fwrite(STDERR, "The password strength is too low. Please use a stronger password.\n");
+    exit(10);
 }

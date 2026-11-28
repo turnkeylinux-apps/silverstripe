@@ -40,7 +40,8 @@ def main():
         elif opt == '--email':
             email = val
 
-    if not password:
+    interactive_password = not password
+    if interactive_password:
         d = Dialog('TurnKey Linux - First boot configuration')
         password = d.get_password(
             "SilverStripe Password",
@@ -55,15 +56,27 @@ def main():
             "Enter email address for the SilverStripe 'admin' account.",
             "admin@example.com")
 
-    subprocess.run(
-        [
-            'runuser', '-u', 'www-data', '--', 'php',
-            '/usr/lib/inithooks/bin/silverstripe-admin.php',
-        ],
-        input=json.dumps({'email': email, 'password': password}),
-        text=True,
-        check=True,
-    )
+    while True:
+        result = subprocess.run(
+            [
+                'runuser', '-u', 'www-data', '--', 'php',
+                '/usr/lib/inithooks/bin/silverstripe-admin.php',
+            ],
+            input=json.dumps({'email': email, 'password': password}),
+            text=True,
+            capture_output=True,
+        )
+        if result.returncode != 10 or not interactive_password:
+            if result.stdout:
+                sys.stdout.write(result.stdout)
+            if result.stderr:
+                sys.stderr.write(result.stderr)
+            result.check_returncode()
+            break
+        d.error(result.stderr.strip() or 'SilverStripe did not accept the password. Please choose a different password.')
+        password = d.get_password(
+            'SilverStripe Password',
+            "Enter new password for the SilverStripe 'admin' account.")
     inithooks_cache.write('APP_EMAIL', email)
 
 
