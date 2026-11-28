@@ -2,6 +2,8 @@ turnkey-silverstripe-19.1 (1) turnkey; urgency=medium
 
   * Explain SilverStripe's stronger password requirement and let interactive
     administrator setup retry without restarting firstboot.
+  * Build with reviewed Composer dependency versions. Refresh the lock
+    deliberately when updating bundled packages.
 
  -- Liraz Siri <liraz@liraz.org>  Sat, 28 Nov 2026 16:30:00 +0000
 

@@ -14,8 +14,7 @@ set -x
 # shellcheck disable=SC1091
 . /usr/local/share/silverstripe-release
 
-# Install the immutable official release tag. Composer then resolves and locks
-# the supported 6.2 patch channel using authenticated package metadata.
+# Install the immutable official release tag and the reviewed dependency lock.
 cd /var/www
 git clone --branch "$SILVERSTRIPE_VERSION" --single-branch --depth=1 \
     "$SILVERSTRIPE_SOURCE" "$WEBROOT"
@@ -24,16 +23,25 @@ test "$(git -C "$WEBROOT" rev-parse "$SILVERSTRIPE_VERSION^{tag}")" = \
     "$SILVERSTRIPE_TAG_OBJECT"
 test "$(git -C "$WEBROOT" rev-parse "$SILVERSTRIPE_VERSION^{commit}")" = \
     "$SILVERSTRIPE_COMMIT"
+install -m 0644 /usr/local/share/silverstripe-composer.lock "$WEBROOT/composer.lock"
 chown -R www-data:www-data "$WEBROOT"
 COMPOSER_MEMORY_LIMIT=-1 APP_ROOT="$WEBROOT" \
     turnkey-composer install --no-dev --no-interaction --prefer-dist \
     --no-progress
-# Silverstripe's recipe plugin installs project files after Composer first
-# writes the lock. Refresh only its content hash so the installed lock matches
-# the final project definition without changing the resolved package set.
+# SilverStripe's recipe plugin changes the project definition. Refresh the
+# lock metadata, then reject changes to the reviewed package entries.
 COMPOSER_MEMORY_LIMIT=-1 APP_ROOT="$WEBROOT" \
     turnkey-composer update --lock --no-install --no-dev --no-interaction \
     --no-progress
+php -r '
+    $before = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+    $after = json_decode(file_get_contents($argv[2]), true, 512, JSON_THROW_ON_ERROR);
+    if (($before["packages"] ?? null) !== ($after["packages"] ?? null)) {
+        fwrite(STDERR, "Composer changed reviewed runtime package metadata\n");
+        exit(1);
+    }
+' /usr/local/share/silverstripe-composer.lock "$WEBROOT/composer.lock"
+rm /usr/local/share/silverstripe-composer.lock
 
 set +x
 cp $WEBROOT/.env.example $WEBROOT/.env
